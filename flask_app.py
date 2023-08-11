@@ -1,0 +1,30 @@
+from flask import Flask, request, jsonify
+
+# Import your search engine function here. Replace 'your_search_function' with the actual name.
+from search_module import search_function
+
+app = Flask(__name__)
+
+# Define the API endpoint to handle incoming queries
+@app.route('/', methods=['GET'])
+def index():
+    # Get the query parameter from the request
+    query = request.args.get('query')
+
+    # Check if the query is provided
+    if not query:
+        return jsonify({'error': 'Query parameter is missing'}), 400
+
+    # Call your search engine function here, passing the query as an argument
+    # Replace 'your_search_function' with the actual function name and
+    # 'your_search_module' with the module containing the function.
+    result = search_function(query)
+
+    # Assuming your_search_function returns a list of dictionaries with 'word' and 'id' keys.
+    # Example: [{'word': 'apple', 'id': 123}, {'word': 'banana', 'id': 456}, ...]
+
+    # Return the result as JSON response
+    return jsonify(result)
+
+if __name__ == '__main__':
+    app.run(debug=True)
