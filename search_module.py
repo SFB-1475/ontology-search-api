@@ -21,7 +21,8 @@ def search(query, k, model_name):
     ids = [_id for _id in top_k[1].tolist()[0]]
     scores = [score for score in top_k[0].tolist()[0]]
     labels = [model.domains[_id] for _id in ids]
-    return [{"id": id, "label":label, "score":score} for id, label, score in zip(ids, labels, scores)]
+    urls = [model.urls[_id] for _id in ids]
+    return [{"id": id, "label":label, "score":score, "url":url} for id, label, score, url in zip(ids, labels, scores, urls)]
 
 # Define your_search_function
 def search_function(query, n, model_name):

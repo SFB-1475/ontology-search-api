@@ -20,6 +20,7 @@ class Model:
           self.model_name = model_name 
           self.model = SentenceTransformer(model_name)
           self.domains = self.csv_data["domains"].tolist()
+          self.urls = self.csv_data["skosmos_url"].tolist()
           domains_embds = self.model.encode(self.domains)
           self.index = faiss.IndexFlatL2(domains_embds.shape[1])
           self.index.add(domains_embds)
