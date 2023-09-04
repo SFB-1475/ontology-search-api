@@ -12,7 +12,7 @@ model = Model()
 csv_data = pd.read_csv('parsed_semdom.csv')
 
 
-
+#comment
 def search(query, k, model_name):
     
     model.load_model(model_name)
