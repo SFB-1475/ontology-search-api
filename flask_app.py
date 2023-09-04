@@ -1,7 +1,8 @@
 from flask import Flask, request, jsonify
-
+import os
 # Import your search engine function here. Replace 'your_search_function' with the actual name.
 from search_module import search_function
+
 
 app = Flask(__name__)
 
@@ -11,6 +12,15 @@ def index():
     # Get the query parameter from the request
     query = request.args.get('query')
 
+    try:
+        n = int(request.args.get('n'))
+    except:
+        n = 5
+
+    
+    model_name = request.args.get('model')
+    if not model_name:
+        model_name = 'msmarco-MiniLM-L-12-v3'
     # Check if the query is provided
     if not query:
         return jsonify({'error': 'Query parameter is missing'}), 400
@@ -18,7 +28,7 @@ def index():
     # Call your search engine function here, passing the query as an argument
     # Replace 'your_search_function' with the actual function name and
     # 'your_search_module' with the module containing the function.
-    result = search_function(query)
+    result = search_function(query, n, model_name)
 
     # Assuming your_search_function returns a list of dictionaries with 'word' and 'id' keys.
     # Example: [{'word': 'apple', 'id': 123}, {'word': 'banana', 'id': 456}, ...]
