@@ -25,7 +25,7 @@ def index():
     if not query:
         return jsonify({'error': 'Query parameter is missing'}), 400
     
-    method = request.args.get("use_separate_synonyms", True)
+    method = (request.args.get("use_separate_synonyms") != "False")
 
     
 
