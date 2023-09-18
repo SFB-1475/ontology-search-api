@@ -10,7 +10,8 @@ class Search_class():
         scores = [score for score in top_k[0].tolist()[0]]
         labels = [self.model.domains[_id] for _id in ids]
         urls = [self.model.urls[_id] for _id in ids]
-        return [{"id": id, "label":label, "score":score, "url":url} for id, label, score, url in zip(ids, labels, scores, urls)]
+        broader = [self.model.broader[_id] for _id in ids]
+        return [{"id": id, "label":label, "score":score, "url":url, "broader": broader} for id, label, score, url, broader in zip(ids, labels, scores, urls, broader)]
     
     def get_model(self, model_name):
         self.model.load_model(model_name)
