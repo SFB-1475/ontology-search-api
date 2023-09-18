@@ -24,11 +24,16 @@ def index():
     # Check if the query is provided
     if not query:
         return jsonify({'error': 'Query parameter is missing'}), 400
+    
+    method = (request.args.get("use_separate_synonyms") != "False")
+
+    
+
 
     # Call your search engine function here, passing the query as an argument
     # Replace 'your_search_function' with the actual function name and
     # 'your_search_module' with the module containing the function.
-    result = search_function(query, n, model_name)
+    result = search_function(query, n, model_name, method)
 
     # Assuming your_search_function returns a list of dictionaries with 'word' and 'id' keys.
     # Example: [{'word': 'apple', 'id': 123}, {'word': 'banana', 'id': 456}, ...]
