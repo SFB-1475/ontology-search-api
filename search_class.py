@@ -11,9 +11,12 @@ class Search_class():
         labels = [self.model.domains[_id] for _id in ids]
         urls = [self.model.urls[_id] for _id in ids]
         broader = [self.model.broader[_id] for _id in ids]
+        broader_label = [self.model.broader_label[_id] for _id in ids]
         if "universe" in query:
             print(broader)
-        return [{"id": id, "label":label, "score":score, "url":url, "broader": broader} for id, label, score, url, broader in zip(ids, labels, scores, urls, broader)]
+        return [{"id": id, "label":label, "score":score, "url":url, 
+                 "broader": broader, "broader_label":broader_label} for id, label, score, url, broader, broader_label in zip(ids, labels, scores, urls, 
+                                                                                                                             broader, broader_label)]
     
     def get_model(self, model_name):
         self.model.load_model(model_name)
