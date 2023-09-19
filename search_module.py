@@ -31,7 +31,6 @@ def search_function(query, n, model_name, use_separate_method):
     # Preprocessing
     # query -> query
     search_instance.get_model(model_name)
-
     if use_separate_method:
         result = search_instance.seperate_synonyms_method(query, n)
     else:

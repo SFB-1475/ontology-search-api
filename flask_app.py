@@ -37,9 +37,9 @@ def index():
 
     # Assuming your_search_function returns a list of dictionaries with 'word' and 'id' keys.
     # Example: [{'word': 'apple', 'id': 123}, {'word': 'banana', 'id': 456}, ...]
-
+    result_dict = {"results": result}
     # Return the result as JSON response
-    return jsonify(result)
+    return jsonify(result_dict)
 
 if __name__ == '__main__':
     app.run(debug=True)
