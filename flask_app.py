@@ -11,13 +11,8 @@ app = Flask(__name__)
 def index():
     # Get the query parameter from the request
     query = request.args.get('query')
+    n = int(request.args.get('n', 5))
 
-    try:
-        n = int(request.args.get('n'))
-    except:
-        n = 5
-
-    
     model_name = request.args.get('model')
     if not model_name:
         model_name = 'msmarco-MiniLM-L-12-v3'
@@ -26,9 +21,6 @@ def index():
         return jsonify({'error': 'Query parameter is missing'}), 400
     
     method = (request.args.get("use_separate_synonyms") != "False")
-
-    
-
 
     # Call your search engine function here, passing the query as an argument
     # Replace 'your_search_function' with the actual function name and
