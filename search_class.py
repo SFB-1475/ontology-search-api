@@ -14,9 +14,10 @@ class Search_class():
         broader_label = [self.model.broader_label[_id] for _id in ids]
         if "universe" in query:
             print(broader)
-        return [{"id": id, "label":label, "score":score, "url":url, 
-                 "broader": broader, "broader_label":broader_label} for id, label, score, url, broader, broader_label in zip(ids, labels, scores, urls, 
-                                                                                                                             broader, broader_label)]
+        return [{"id": id, "prefLabel":label, "score":score, "uri":url,
+                 "broader": [{"uri": broader, "prefLabel": broader_label}] }
+                for id, label, score, url, broader, broader_label
+                in zip(ids, labels, scores, urls, broader, broader_label)]
     
     def get_model(self, model_name):
         self.model.load_model(model_name)
