@@ -29,7 +29,7 @@ class Search_class():
     def combined_synonyms_method(self, query, k):
         synonyms = self.get_synonyms(query)
         synonyms_string = " ".join(synonyms)
-        results = self.search(query, k)
+        results = self.search(synonyms_string, k)
         return results
     
     def sort_results(self, dicts):
