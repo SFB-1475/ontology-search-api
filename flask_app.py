@@ -8,7 +8,7 @@ from database import DataStore
 app = Flask(__name__)
 data_store = DataStore()
 # Define the API endpoint to handle incoming queries
-@app.route('/search', methods=['GET'])
+@app.route('/', methods=['GET'])
 def index():
     # Get the query parameter from the request
     query = request.args.get('query')
