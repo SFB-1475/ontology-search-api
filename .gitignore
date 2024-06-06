@@ -1,2 +1,5 @@
 *.pyc
 /add_url.py
+/add_prefLabel.py
+/.venv
+/data.db
