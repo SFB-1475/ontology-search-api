@@ -45,5 +45,8 @@ def get_data():
     data = data_store.get_all_data()
     return jsonify({'data': data})
 
+def run_flask_app():
+    app.run(debug=True)
+
 if __name__ == '__main__':
     app.run(debug=True)
