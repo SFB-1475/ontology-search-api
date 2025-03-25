@@ -25,7 +25,9 @@ vectors that were used for search.
 
 ## API
 - `/` -  retrieve the list of the closest matches among your SKOS file (`GET`). 
-**Parameters**: 1) `query`: your query as a string 2) `n` - number of the closest matches returned. By default `n` = 5.
+
+**Parameters**: 
+1) `query`: your query as a string 2) `n` - number of the closest matches returned. By default `n` = 5.
 3) `model`: the name of the model used for the encoding of the strings to vectors. By default `model`=msmarco-MiniLM-L-12-v3 
 4) `use_separate_synonyms`: if true then the separate synonyms method will be used if false combined synonyms method is used. 
 By default, it’s true.
