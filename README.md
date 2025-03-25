@@ -23,6 +23,22 @@ Second, configure the settings in the config.ini file. It has the following sect
 vectors that were used for search.
 2. Fields for search. These fields will be combined and encoded as vectors for search. 
 
+## API
+- `/` -  retrieve the list of the closest matches among your SKOS file (`GET`). 
+**Parameters**: 1) `query`: your query as a string 2) `n` - number of the closest matches returned. By default `n` = 5.
+3) `model`: the name of the model used for the encoding of the strings to vectors. By default `model`=msmarco-MiniLM-L-12-v3 
+4) `use_separate_synonyms`: if true then the separate synonyms method will be used if false combined synonyms method is used. 
+By default, it’s true.
+The result is a JSON file. This is an example of it for `n`=1:
+```
+{“results”: {fields: {field name: value} list}, “id”:id of the search index, “score”: vector similarity score, 
+“search_field”: combined SKOS fields that were encoded into a vector}
+```
+
+
+
+
+
 
 
 
