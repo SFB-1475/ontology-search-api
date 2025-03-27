@@ -26,7 +26,6 @@ class Model:
       self.search_fields = None
   def load_model(self, model_name):
       if not self.model_name or self.model_name != model_name:
-          #self.csv_data= self.csv_data.where(pd.notna(self.csv_data), None)
           self.model_name = model_name 
           self.model = SentenceTransformer(model_name)
           search_embds = self.model.encode(self.search_fields)

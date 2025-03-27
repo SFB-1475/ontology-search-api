@@ -37,7 +37,7 @@ nvidia-cusolver-cu12==11.6.1.9
 nvidia-cusparse-cu11==11.7.4.91
 nvidia-cusparse-cu12==12.3.1.170
 nvidia-cusparselt-cu12==0.6.2
-nvidia-nccl-cu11==2.14.3
+nvidia-nccl-cu11==2.19.3
 nvidia-nccl-cu12==2.21.5
 nvidia-nvjitlink-cu12==12.4.127
 nvidia-nvtx-cu11==11.7.91
@@ -62,7 +62,6 @@ sympy==1.13.1
 threadpoolctl==3.6.0
 tokenizers==0.21.1
 torch==2.6.0
-torchvision==0.15.2
 tqdm==4.67.1
 transformers==4.50.0
 triton==3.2.0
