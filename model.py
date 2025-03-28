@@ -35,14 +35,27 @@ class Model:
       config = configparser.ConfigParser()  
       config.read('config.ini')
       fields = dict(config.items('Fields_for_return')).values()
+      if_url = dict(config.items('Search'))["return_url"]
+      
+      if if_url == "True":
+         self.skos_fields["url"] = []
       for field in fields:
           self.skos_fields[field] = []
       
+
       for s in self.ontology_data.subjects(RDF.type, None):
           for field in fields:
               skos_value = self.ontology_data.value(s, getattr(SKOS, field))
               #print(skos_value)
               self.skos_fields[field].append(str(skos_value))
+          if if_url == "True":
+              url = str(s)
+              self.skos_fields["url"].append(url)
+
+          
+      
+            
+          
                   
               
       #self.skos_fields = {field: [str(value) for value 
@@ -61,6 +74,12 @@ class Model:
               skos_value = self.ontology_data.value(s, getattr(SKOS, field))
               search_dict[field].append(str(skos_value))
 
+              
+
+      
+
+
+
 
       #seach_list = [[str(value) for value 
                               #in self.ontology_data.objects(predicate=getattr(SKOS, field))] 
@@ -69,7 +88,7 @@ class Model:
       
       combined_list = [". ".join(items) for items in zip(*list(search_dict.values()))]
       self.search_fields = combined_list
-      print(self.search_fields[100])
+  
 
 
   def load_ontology(self):
