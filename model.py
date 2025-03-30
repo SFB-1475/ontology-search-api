@@ -42,10 +42,14 @@ class Model:
       for field in fields:
           self.skos_fields[field] = []
       
-
+      self.skos_fields["broader_label"] = []
       for s in self.ontology_data.subjects(RDF.type, None):
           for field in fields:
               skos_value = self.ontology_data.value(s, getattr(SKOS, field))
+              if field == "broader":
+                 new_s = self.ontology_data.value(s, getattr(SKOS, "broader"))
+                 broader_label = self.ontology_data.value(new_s, getattr(SKOS, "prefLabel"))
+                 self.skos_fields["broader_label"].append(broader_label)
               #print(skos_value)
               self.skos_fields[field].append(str(skos_value))
           if if_url == "True":
