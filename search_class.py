@@ -8,9 +8,7 @@ class Search_class():
         top_k = self.model.index.search(query_vector, k)
         ids = [_id for _id in top_k[1].tolist()[0]]
         scores = [score for score in top_k[0].tolist()[0]]
-        #urls = [self.model.urls[_id] for _id in ids]
-        #broader = [self.model.broader[_id] for _id in ids]
-        #broader_label = [self.model.broader_label[_id] for _id in ids]
+       
 
 
         skos_values = {field: [self.model.skos_fields[field][_id] for _id in ids] 

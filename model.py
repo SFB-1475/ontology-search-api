@@ -24,6 +24,8 @@ class Model:
       self.broader = None
       self.skos_fields = {}
       self.search_fields = None
+      self.return_if_none = self.load_ini_config()
+      
   def load_model(self, model_name):
       if not self.model_name or self.model_name != model_name:
           self.model_name = model_name 
@@ -47,14 +49,18 @@ class Model:
           for field in fields:
               skos_value = self.ontology_data.value(s, getattr(SKOS, field))
               if field == "broader":
-                 new_s = self.ontology_data.value(s, getattr(SKOS, "broader"))
+                 if not skos_value:
+                  skos_value = self.format_null_results(field, skos_value)
+                 new_s = self.ontology_data.value(skos_value) #remove later
                  broader_label = self.ontology_data.value(new_s, getattr(SKOS, "prefLabel"))
                  self.skos_fields["broader_label"].append(broader_label)
-              #print(skos_value)
-              self.skos_fields[field].append(str(skos_value))
+              if not skos_value:
+                  skos_value = self.format_null_results(field, skos_value)
+              self.skos_fields[field].append(skos_value)
           if if_url == "True":
               url = str(s)
               self.skos_fields["url"].append(url)
+        
 
           
       
@@ -102,6 +108,28 @@ class Model:
           return graph
       except:
           print("Uploud your ontology file")
+  
+  def load_ini_config(self):
+      config = configparser.ConfigParser()  
+      config.read('config.ini')
+      return dict(config['Data_return_if_none'])
+
+  def convert_value(self, target_type):
+    if target_type == 'string':
+        return ""
+    elif target_type == 'null':
+        return None
+    else:
+        raise ValueError(f"Unsupported type: {target_type}")
+  
+  def format_null_results(self, field, result):
+      if field in self.return_if_none.keys():
+          target_type = self.return_if_none[field]
+          formated_result = self.convert_value(target_type)
+          return formated_result
+      else:
+          return result
+          
       
 
      
