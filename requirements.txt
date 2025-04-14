@@ -1,3 +1,5 @@
+-i https://pypi.org/simple/
+--extra-index-url https://download.pytorch.org/whl/cpu
 blinker==1.9.0
 certifi==2025.1.31
 charset-normalizer==3.4.1
@@ -35,6 +37,7 @@ sentencepiece==0.2.0
 six==1.17.0
 sympy==1.13.1
 threadpoolctl==3.6.0
+torch==2.6.0+cpu
 tokenizers==0.21.1
 tqdm==4.67.1
 transformers==4.50.0
