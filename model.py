@@ -49,10 +49,8 @@ class Model:
           for field in fields:
               skos_value = self.ontology_data.value(s, getattr(SKOS, field))
               if field == "broader":
-                 if not skos_value:
-                  skos_value = self.format_null_results(field, skos_value)
-                 new_s = self.ontology_data.value(skos_value) #remove later
-                 broader_label = self.ontology_data.value(new_s, getattr(SKOS, "prefLabel"))
+                 
+                 broader_label = self.ontology_data.value(skos_value, getattr(SKOS, "prefLabel"))
                  self.skos_fields["broader_label"].append(broader_label)
               if not skos_value:
                   skos_value = self.format_null_results(field, skos_value)
