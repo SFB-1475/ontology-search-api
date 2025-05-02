@@ -4,7 +4,7 @@ import os
 from search_module import search_function
 from database import DataStore
 
-
+    
 app = Flask(__name__)
 data_store = DataStore()
 # Define the API endpoint to handle incoming queries
@@ -44,6 +44,9 @@ def store_data():
 def get_data():
     data = data_store.get_all_data()
     return jsonify({'data': data})
+
+def run_flask_app():
+    app.run(debug=True)
 
 if __name__ == '__main__':
     app.run(debug=True)

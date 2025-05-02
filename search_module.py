@@ -11,7 +11,6 @@ from search_class import Search_class
 script_dir = os.path.dirname(os.path.abspath(__file__))
 os.chdir(script_dir)
 model = Model()
-csv_data = pd.read_csv('parsed_semdom.csv')
 synonyms_instance = Synonyms_module()
 synonyms_instance.load_synonyms_from_csv()
 
