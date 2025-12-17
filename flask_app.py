@@ -1,9 +1,12 @@
 from flask import Flask, request, jsonify
 import os
 # Import your search engine function here. Replace 'your_search_function' with the actual name.
-from search_module import search_function
+from search_module import search_function, get_cashed_model
 from database import DataStore
 
+#for speed in case the model is the same as default
+DEFAULT_MODEL = "msmarco-MiniLM-L-12-v3"
+_ = get_cashed_model(DEFAULT_MODEL)
     
 app = Flask(__name__)
 data_store = DataStore()
@@ -14,22 +17,16 @@ def index():
     query = request.args.get('query')
     n = int(request.args.get('n', 5))
 
-    model_name = request.args.get('model')
-    if not model_name:
-        model_name = 'msmarco-MiniLM-L-12-v3'
+    model_name = request.args.get('model', DEFAULT_MODEL)
+    method = (request.args.get("use_separate_synonyms") != "False")
+
     # Check if the query is provided
     if not query:
         return jsonify({'error': 'Query parameter is missing'}), 400
-    
-    method = (request.args.get("use_separate_synonyms") != "False")
+    # the models are cashed up to 2 models (could be more)
+    model = get_cashed_model(model_name)
+    result = search_function(model, query, n, method)
 
-    # Call your search engine function here, passing the query as an argument
-    # Replace 'your_search_function' with the actual function name and
-    # 'your_search_module' with the module containing the function.
-    result = search_function(query, n, model_name, method)
-
-    # Assuming your_search_function returns a list of dictionaries with 'word' and 'id' keys.
-    # Example: [{'word': 'apple', 'id': 123}, {'word': 'banana', 'id': 456}, ...]
     result_dict = {"results": result}
     # Return the result as JSON response
     return jsonify(result_dict)
