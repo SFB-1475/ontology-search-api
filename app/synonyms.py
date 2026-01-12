@@ -1,5 +1,7 @@
 import pandas as pd
 import os 
+from .paths import SYNONYMS_PATH
+
 
 
 class Synonyms_module:
@@ -10,7 +12,7 @@ class Synonyms_module:
     synonyms_lists = []
     
     # Read the CSV file into a DataFrame
-    df = pd.read_csv("synonyms.csv")
+    df = pd.read_csv(SYNONYMS_PATH)
     
     for index, row in df.iterrows():
         word = row['word']
