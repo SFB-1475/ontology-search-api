@@ -1,4 +1,3 @@
-
 class Search_class:
     def __init__(self, model, synonyms_module):
         self.model = model
@@ -11,7 +10,8 @@ class Search_class:
     def get_synonyms(self, word):
         return self.synonyms_module.search_synonyms(word)
 
-    def search(self, query, k):
+    def search(self, query, k, model_name):
+        self.get_model(model_name)
         query_vec = self.model.model.encode([query])
         distances, indices = self.model.index.search(query_vec, k)
 
@@ -24,6 +24,7 @@ class Search_class:
             results.append(
                 {
                     "id": rec["id"],
+                    "source": self.model.source_for_index(idx),
                     "_idx": idx,
                     "score": scores[i],
                     "search_field": self.model.search_fields[idx],
@@ -32,11 +33,14 @@ class Search_class:
             )
         return results
 
-    def combined_synonyms_method(self, query, k):
+    def literal_search(self, query, k):
+        return self.model.lexical_search(query, k)
+
+    def combined_synonyms_method(self, query, k, model_name):
         synonyms = self.get_synonyms(query)
         if not synonyms:
-            return self.search(query, k)
-        return self.search(" ".join(synonyms), k)
+            return self.search(query, k, model_name)
+        return self.search(" ".join(synonyms), k, model_name)
 
     def sort_results(self, dicts):
         sorted_dicts = sorted(dicts, key=lambda x: x["score"])
@@ -47,13 +51,13 @@ class Search_class:
                 combined[cid] = d
         return list(combined.values())
 
-    def seperate_synonyms_method(self, query, k):
+    def seperate_synonyms_method(self, query, k, model_name):
         synonyms = self.get_synonyms(query)
         if not synonyms:
-            return self.search(query, k)
+            return self.search(query, k, model_name)
 
         results = []
         for synonym in synonyms:
-            results.extend(self.search(synonym, k))
+            results.extend(self.search(synonym, k, model_name))
 
         return self.sort_results(results)

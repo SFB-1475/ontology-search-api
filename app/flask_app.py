@@ -11,6 +11,8 @@ model_cfg = get_model_settings(cfg)
 DEFAULT_MODEL = model_cfg["default"]
 DEFAULT_TOP_K = app_cfg["default_top_k"]
 MAX_TOP_K = app_cfg["max_top_k"]
+ALLOWED_SEARCH_MODES = {"semantic", "literal"}
+TRUTHY_VALUES = {"1", "true", "yes", "y", "on"}
 
 # warm up cache for default model
 _ = get_cashed_model(DEFAULT_MODEL)
@@ -38,6 +40,16 @@ def index():
     # synonym method flag (same behavior as before)
     use_separate = (request.args.get("use_separate_synonyms") != "False")
 
+    search_mode = request.args.get("search_mode")
+    if search_mode is None:
+        literal_flag = request.args.get("literal") or request.args.get("use_literal_search")
+        search_mode = "literal" if str(literal_flag).strip().lower() in TRUTHY_VALUES else "semantic"
+    else:
+        search_mode = search_mode.strip().lower()
+
+    if search_mode not in ALLOWED_SEARCH_MODES:
+        return jsonify({"error": "search_mode must be one of: semantic, literal"}), 400
+
     # optional expansion flag: ?expand=true
     expand = request.args.get("expand", "false").lower() in ("1", "true", "yes", "y")
 
@@ -48,9 +60,10 @@ def index():
         model_name=model_name,
         use_separate_method=use_separate,
         expand=expand,
+        search_mode=search_mode,
     )
 
-    return jsonify({"results": result})
+    return jsonify({"results": result, "search_mode": search_mode})
 
 
 @app.route("/store_data", methods=["POST"])
@@ -71,4 +84,4 @@ def run_flask_app():
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=True, host="0.0.0.0", port=5000)

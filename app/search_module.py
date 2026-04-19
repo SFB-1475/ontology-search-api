@@ -35,7 +35,6 @@ def get_cached_model(model_name: str):
 
         m = Model(ontology=_ONTOLOGY, cfg=_CFG)
         svc = Search_class(m, _SYNONYMS)
-        svc.get_model(model_name)
 
         _CACHED[model_name] = svc
         _CACHED.move_to_end(model_name)
@@ -53,10 +52,20 @@ get_cashed_model = get_cached_model
 
 def init_search(model_name: str):
     """Initialize (or fetch cached) search instance for a model name."""
-    return get_cached_model(model_name)
+    svc = get_cached_model(model_name)
+    svc.get_model(model_name)
+    return svc
 
 
-def search_function(query: str, n: int, model_name: str, use_separate_method: bool, *, expand: bool = False):
+def search_function(
+    query: str,
+    n: int,
+    model_name: str,
+    use_separate_method: bool,
+    *,
+    expand: bool = False,
+    search_mode: str = "semantic",
+):
     """Run a query (matches your Flask usage).
 
     Example:
@@ -66,10 +75,12 @@ def search_function(query: str, n: int, model_name: str, use_separate_method: bo
     """
     svc = get_cached_model(model_name)
 
-    if use_separate_method:
-        result = svc.seperate_synonyms_method(query, n)
+    if search_mode == "literal":
+        result = svc.literal_search(query, n)
+    elif use_separate_method:
+        result = svc.seperate_synonyms_method(query, n, model_name)
     else:
-        result = svc.combined_synonyms_method(query, n)
+        result = svc.combined_synonyms_method(query, n, model_name)
 
     if expand:
         result = _ONTOLOGY.expand_results(result)

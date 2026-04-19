@@ -1,8 +1,11 @@
 import faiss
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import linear_kernel
 from sentence_transformers import SentenceTransformer
 
 from .ontology_utils import Ontology
 from .settings import get_config
+from .sources import SkosSource
 
 
 _CFG = get_config()
@@ -10,28 +13,37 @@ _ONT = Ontology(config=_CFG)
 
 
 class Model:
-    """Holds the embedding model + FAISS index + ontology-derived records."""
+    """Holds the embedding model + FAISS index + source-derived documents."""
 
-    def __init__(self, ontology=None, cfg=None):
+    def __init__(self, ontology=None, cfg=None, sources=None):
         self.cfg = cfg or _CFG
         self.ontology = ontology or _ONT
+        self.sources = sources or [SkosSource(self.ontology)]
 
         self.model = None
         self.model_name = None
         self.index = None
+        self.lexical_vectorizer = None
+        self.lexical_matrix = None
+        self.normalized_search_fields = None
 
-        # Aligned by concept index
-        self.search_fields = None  # list[str]
-        self.records = None        # list[dict]
+        # Aligned by document index
+        self.documents = None      # list[SearchDocument]
+        self.search_fields = None  # list[str], derived from documents
+
+    def load_documents(self):
+        """Load normalized search documents from configured sources."""
+        documents = []
+        for source in self.sources:
+            documents.extend(source.documents())
+
+        self.documents = documents
+        self.search_fields = [doc.search_text for doc in documents]
 
     def create_search_fields(self):
-        """Compute the searchable text list from [fields] search."""
-        search_dict = self.ontology.get_search_data()
-        self.search_fields = [". ".join(items) for items in zip(*list(search_dict.values()))]
-
-    def load_return_records(self):
-        """Compute per-concept records for [fields] return."""
-        self.records = self.ontology.extract_return_records()
+        """Compatibility wrapper: compute searchable text from source documents."""
+        if self.documents is None:
+            self.load_documents()
 
     def load_model(self, model_name):
         """Load SentenceTransformer and build FAISS index if model changes."""
@@ -48,25 +60,80 @@ class Model:
         self.index = faiss.IndexFlatL2(embeddings.shape[1])
         self.index.add(embeddings)
 
-    def ensure_ready(self, model_name):
-        """Prepare search fields, return records, and FAISS index."""
+    def normalize_search_text(self, text):
+        return " ".join(str(text).lower().split())
+
+    def build_lexical_index(self):
+        """Build a fuzzy lexical index over configured search fields."""
         if self.search_fields is None:
-            self.create_search_fields()
-        if self.records is None:
-            self.load_return_records()
+            raise RuntimeError("search_fields not initialized; call create_search_fields() first")
+        if self.lexical_vectorizer is not None and self.lexical_matrix is not None:
+            return
 
-        self.load_model(model_name)
+        self.normalized_search_fields = [self.normalize_search_text(text) for text in self.search_fields]
+        self.lexical_vectorizer = TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5))
+        self.lexical_matrix = self.lexical_vectorizer.fit_transform(self.normalized_search_fields)
 
-        if len(self.search_fields) != len(self.records):
+    def ensure_base_ready(self):
+        """Prepare source documents shared by all search modes."""
+        if self.documents is None or self.search_fields is None:
+            self.load_documents()
+
+        if len(self.search_fields) != len(self.documents):
             raise ValueError(
-                f"Mismatch: search_fields has {len(self.search_fields)} entries but records has {len(self.records)}."
+                f"Mismatch: search_fields has {len(self.search_fields)} entries but documents has {len(self.documents)}."
             )
 
+    def ensure_ready(self, model_name):
+        """Prepare search fields, return records, and FAISS index."""
+        self.ensure_base_ready()
+        self.load_model(model_name)
+
+    def ensure_lexical_ready(self):
+        """Prepare search fields, return records, and lexical index."""
+        self.ensure_base_ready()
+        self.build_lexical_index()
+
+    def document_for_index(self, idx):
+        if self.documents is None:
+            raise RuntimeError("documents not loaded")
+        return self.documents[idx]
+
     def record_for_index(self, idx):
-        if self.records is None:
-            raise RuntimeError("records not loaded")
-        return self.records[idx]
+        doc = self.document_for_index(idx)
+        return {"id": doc.id, **doc.fields}
+
+    def source_for_index(self, idx):
+        return self.document_for_index(idx).source
 
     def fields_for_index(self, idx):
-        rec = self.record_for_index(idx)
-        return {k: v for k, v in rec.items() if k != "id"}
+        return dict(self.document_for_index(idx).fields)
+
+    def lexical_search(self, query, k):
+        self.ensure_lexical_ready()
+
+        query_text = self.normalize_search_text(query)
+        query_vec = self.lexical_vectorizer.transform([query_text])
+        similarities = linear_kernel(query_vec, self.lexical_matrix).ravel()
+
+        ranked = similarities.argsort()[::-1]
+
+        results = []
+        for idx in ranked:
+            similarity = float(similarities[idx])
+            if similarity <= 0:
+                continue
+            rec = self.record_for_index(int(idx))
+            results.append(
+                {
+                    "id": rec["id"],
+                    "source": self.source_for_index(int(idx)),
+                    "_idx": int(idx),
+                    "score": 1.0 - similarity,
+                    "search_field": self.search_fields[int(idx)],
+                    "fields": self.fields_for_index(int(idx)),
+                }
+            )
+            if len(results) >= k:
+                break
+        return results
