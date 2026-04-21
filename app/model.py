@@ -5,7 +5,7 @@ from sentence_transformers import SentenceTransformer
 
 from .ontology_utils import Ontology
 from .settings import get_config
-from .sources import SkosSource
+from .sources import build_sources
 
 
 _CFG = get_config()
@@ -18,7 +18,7 @@ class Model:
     def __init__(self, ontology=None, cfg=None, sources=None):
         self.cfg = cfg or _CFG
         self.ontology = ontology or _ONT
-        self.sources = sources or [SkosSource(self.ontology)]
+        self.sources = sources or build_sources(self.ontology, self.cfg)
 
         self.model = None
         self.model_name = None
@@ -109,7 +109,7 @@ class Model:
     def fields_for_index(self, idx):
         return dict(self.document_for_index(idx).fields)
 
-    def lexical_search(self, query, k):
+    def lexical_search(self, query, k, source=None):
         self.ensure_lexical_ready()
 
         query_text = self.normalize_search_text(query)
@@ -120,6 +120,8 @@ class Model:
 
         results = []
         for idx in ranked:
+            if source and self.source_for_index(int(idx)) != source:
+                continue
             similarity = float(similarities[idx])
             if similarity <= 0:
                 continue

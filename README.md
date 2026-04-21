@@ -31,11 +31,21 @@ vectors that were used for search.
 3) `model`: the name of the model used for the encoding of the strings to vectors. By default `model`=msmarco-MiniLM-L-12-v3 
 4) `use_separate_synonyms`: if true then the separate synonyms method will be used if false combined synonyms method is used. 
 By default, it’s true.
+5) `source`: optional source filter. Use `skos`, `gitlab_issues`, or omit it to search all enabled sources.
 The result is a JSON file. This is an example of it for `n`=1:
 ```
 {“results”: {fields: {field name: value} list}, “id”:id of the search index, “score”: vector similarity score, 
 “search_field”: combined SKOS fields that were encoded into a vector}
 ```
+
+## GitLab issues
+Configure `[gitlab_issues]` in `config.ini`, set the token environment variable configured by `token_env`, then run:
+
+```
+python -m app.sync_gitlab_issues
+```
+
+The command fetches matching issues into the local cache configured by `cache_file`. Search requests read that local cache; they do not call GitLab directly. To include cached issues in search, add `gitlab_issues` to `[sources] enabled`.
 
 
 

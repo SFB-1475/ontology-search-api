@@ -94,6 +94,11 @@ def get_model_settings(cfg=None):
     return {"default": default_model, "allowed": allowed}
 
 
+def get_enabled_sources(cfg=None):
+    cfg = cfg or get_config()
+    return get_list("sources", "enabled", "skos", cfg)
+
+
 def get_search_fields(cfg=None):
     cfg = cfg or get_config()
     if not cfg.has_section("fields"):
@@ -112,6 +117,28 @@ def get_return_fields(cfg=None):
     if not fields:
         raise ValueError("Config error: [fields] return must contain at least one field")
     return fields
+
+
+def get_gitlab_issues_settings(cfg=None):
+    """Read [gitlab_issues] settings. Returns a dict."""
+    cfg = cfg or get_config()
+    return {
+        "base_url": get_str("gitlab_issues", "base_url", "https://gitlab.com", cfg).rstrip("/"),
+        "token_env": get_str("gitlab_issues", "token_env", "GITLAB_TOKEN", cfg),
+        "projects": get_list("gitlab_issues", "projects", "", cfg),
+        "states": get_list("gitlab_issues", "states", "opened", cfg),
+        "include_labels": get_list("gitlab_issues", "include_labels", "", cfg),
+        "exclude_labels": get_list("gitlab_issues", "exclude_labels", "", cfg),
+        "label_match": get_str("gitlab_issues", "label_match", "any", cfg).lower(),
+        "search_fields": get_list("gitlab_issues", "search_fields", "title, description, labels", cfg),
+        "return_fields": get_list(
+            "gitlab_issues",
+            "return_fields",
+            "project, iid, title, state, labels, author, created_at, updated_at, url",
+            cfg,
+        ),
+        "cache_file": get_str("gitlab_issues", "cache_file", "gitlab_issues.json", cfg),
+    }
 
 
 def get_fallbacks(cfg=None):

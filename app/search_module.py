@@ -65,6 +65,7 @@ def search_function(
     *,
     expand: bool = False,
     search_mode: str = "semantic",
+    source: str | None = None,
 ):
     """Run a query (matches your Flask usage).
 
@@ -75,14 +76,19 @@ def search_function(
     """
     svc = get_cached_model(model_name)
 
+    if source == "all":
+        source = None
+
     if search_mode == "literal":
-        result = svc.literal_search(query, n)
+        result = svc.literal_search(query, n, source=source)
     elif use_separate_method:
-        result = svc.seperate_synonyms_method(query, n, model_name)
+        result = svc.seperate_synonyms_method(query, n, model_name, source=source)
     else:
-        result = svc.combined_synonyms_method(query, n, model_name)
+        result = svc.combined_synonyms_method(query, n, model_name, source=source)
 
     if expand:
-        result = _ONTOLOGY.expand_results(result)
+        skos_results = [r for r in result if r.get("source") == "skos"]
+        expanded_by_id = {r["id"]: r for r in _ONTOLOGY.expand_results(skos_results)}
+        result = [expanded_by_id.get(r["id"], r) for r in result]
 
     return result

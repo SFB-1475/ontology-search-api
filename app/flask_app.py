@@ -52,6 +52,9 @@ def index():
 
     # optional expansion flag: ?expand=true
     expand = request.args.get("expand", "false").lower() in ("1", "true", "yes", "y")
+    source = request.args.get("source")
+    if source is not None:
+        source = source.strip()
 
     # call the new search_function signature (NO model arg)
     result = search_function(
@@ -61,9 +64,10 @@ def index():
         use_separate_method=use_separate,
         expand=expand,
         search_mode=search_mode,
+        source=source,
     )
 
-    return jsonify({"results": result, "search_mode": search_mode})
+    return jsonify({"results": result, "search_mode": search_mode, "source": source or "all"})
 
 
 @app.route("/store_data", methods=["POST"])

@@ -10,16 +10,21 @@ class Search_class:
     def get_synonyms(self, word):
         return self.synonyms_module.search_synonyms(word)
 
-    def search(self, query, k, model_name):
+    def search(self, query, k, model_name, source=None):
         self.get_model(model_name)
         query_vec = self.model.model.encode([query])
-        distances, indices = self.model.index.search(query_vec, k)
+        search_k = k
+        if source and self.model.documents is not None:
+            search_k = min(len(self.model.documents), max(k * 10, k))
+        distances, indices = self.model.index.search(query_vec, search_k)
 
         idxs = indices.tolist()[0]
         scores = distances.tolist()[0]
 
         results = []
         for i, idx in enumerate(idxs):
+            if source and self.model.source_for_index(idx) != source:
+                continue
             rec = self.model.record_for_index(idx)
             results.append(
                 {
@@ -31,16 +36,18 @@ class Search_class:
                     "fields": self.model.fields_for_index(idx),
                 }
             )
+            if len(results) >= k:
+                break
         return results
 
-    def literal_search(self, query, k):
-        return self.model.lexical_search(query, k)
+    def literal_search(self, query, k, source=None):
+        return self.model.lexical_search(query, k, source=source)
 
-    def combined_synonyms_method(self, query, k, model_name):
+    def combined_synonyms_method(self, query, k, model_name, source=None):
         synonyms = self.get_synonyms(query)
         if not synonyms:
-            return self.search(query, k, model_name)
-        return self.search(" ".join(synonyms), k, model_name)
+            return self.search(query, k, model_name, source=source)
+        return self.search(" ".join(synonyms), k, model_name, source=source)
 
     def sort_results(self, dicts):
         sorted_dicts = sorted(dicts, key=lambda x: x["score"])
@@ -51,13 +58,13 @@ class Search_class:
                 combined[cid] = d
         return list(combined.values())
 
-    def seperate_synonyms_method(self, query, k, model_name):
+    def seperate_synonyms_method(self, query, k, model_name, source=None):
         synonyms = self.get_synonyms(query)
         if not synonyms:
-            return self.search(query, k, model_name)
+            return self.search(query, k, model_name, source=source)
 
         results = []
         for synonym in synonyms:
-            results.extend(self.search(synonym, k, model_name))
+            results.extend(self.search(synonym, k, model_name, source=source))
 
         return self.sort_results(results)
