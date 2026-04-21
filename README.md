@@ -1,16 +1,125 @@
+
 # Documentation
-This a documentation for the project. It's a search appilication for finding a skos
-entity based on maching the search query with the skos text fields. 
+This a documentation for the project. It's a search appilication that can search through skos fields and gitlab issues.
 ## Functionality
 The application provides an API endpoint that takes queries (as text queries) and return
-a list of skos entries that are closest matches. 
+a list of skos entires and/or gitlab issues that most closely match the query.
+ 
 
 ## Matching
-Matching is based on vector semantics. 
-The SKOS text fields and queries are transformed into BERT word embeddings. 
-Then the application finds for the input vector n (5 by default) SKOS field vectors 
-that are most similar to the input vector. Next to these vectors, the application returns 
-the SKOS fields that are associated with them. 
+Matching is based on vector semantics or literal search.
+The skos fields / gitlub issues are transformed into search fields based on what is specified in [fields] and [gitlab_issues]. If semantic search is chosen, then the search fields and queries are transformed into BERT embeddings.  
+Tre associated with them. hen the application finds for the input vector n (5 by default) SKOS field vectors 
+
+## parametres for the main endpoint Get /
+ 1. query - required. The search request. Example:   `/?query=ontology`
+ 2. n - optional. number of results to be returned. Defaults to default_top_k from config.
+ Example: `/?query=ontology&n=10`
+ 3. model - optional. SentenceTransformer model name for semantic search. Defaults to [models] default. Example: `/?query=ontology&model=msmarco-MiniLM-L-12-v3`
+ 4.  use_separate_synonyms - optional. Controls synonym expansion behavior for semantic search.
+ 5.  search_mode - Optional. Either:
+
+  semantic
+  literal
+
+  If omitted, the app checks literal or use_literal_search. If neither is true, it uses semantic.
+  Examples:
+  `/?query=ontology&search_mode=semantic`
+  `/?query=ontology&search_mode=literal`
+6.  expand
+  Optional. True  values expand configured SKOS relations. This only affects SKOS results. GitLab issue results are left unchanged.
+7. source
+  Optional. Filters results by source.
+Supported values:
+
+  skos
+  gitlab_issues
+  all
+
+ If omitted, all enabled sources are searched together.
+ ## Response 
+ 
+  
+  `{
+    "results": [
+      {
+        "id": "...",
+        "source": "skos",
+        "_idx": 123,
+        "score": 0.42,
+        "search_field": "...",
+        "fields": {
+          "...": "..."
+        }
+      }
+    ],
+    "search_mode": "semantic",
+    "source": "all"
+  }`
+ Fields in each result:
+
+  1. id
+  Internal ID for the indexed document.
+
+  Examples:
+
+  SKOS: concept URI
+  GitLab: gitlab_issues:<project>:<iid>
+
+  2. source
+  Where the result came from:
+
+  skos
+  gitlab_issues
+
+  3. _idx
+  Internal index position in the combined document list.
+
+  score
+  Search score.
+
+  score meaning depends on mode.
+
+  - semantic: FAISS L2 distance, so lower is better
+  - literal: 1.0 - similarity, so lower is also better
+
+  4. search_field
+  The exact combined text that was indexed for that document.
+
+  Examples:
+
+  - SKOS: combination of configured SKOS search fields
+  - GitLab: combination of configured GitLab issue search_fields
+
+  fields
+  Structured return for the source.
+   Examples:
+
+  SKOS:
+
+  `{
+    "prefLabel": "Food",
+    "definition": "...",
+    "scopeNote": "...",
+    "broader": ["..."],
+    "notation": "...",
+    "url": "..."
+  }`
+
+  GitLab issues:
+
+  `{
+    "project": "sfb-1475/tram",
+    "iid": 42,
+    "title": "Search fails for labels",
+    "state": "opened",
+    "labels": ["bug", "search"],
+    "author": "alice",
+    "created_at": "...",
+    "updated_at": "...",
+    "url": "..."
+  }`
+  Exact fields depen on what is specified in config file.
 
 ## How to run
 To run the application start the `flask_app.py` script. It allows you to send requests 
@@ -18,24 +127,9 @@ via the API endpoint.
 Before that, upload a SKOS vocabulary as a turtle file (`.ttl` file). 
 You can use a command line for that (`--load <file_path>`) or upload the file to the directory 
 manually (it should be named `ontology.ttl`).
-Second, configure the settings in the config.ini file. It has the following sections:
-1. Fields for return. This section is for SKOS fields that you want to be returned alongside 
-vectors that were used for search.
-2. Fields for search. These fields will be combined and encoded as vectors for search. 
+ 
 
-## API
-- `/` -  retrieve the list of the closest matches among your SKOS file (`GET`). 
-
-**Parameters**: 
-1) `query`: your query as a string 2) `n` - number of the closest matches returned. By default `n` = 5.
-3) `model`: the name of the model used for the encoding of the strings to vectors. By default `model`=msmarco-MiniLM-L-12-v3 
-4) `use_separate_synonyms`: if true then the separate synonyms method will be used if false combined synonyms method is used. 
-By default, it’s true.
-The result is a JSON file. This is an example of it for `n`=1:
-```
-{“results”: {fields: {field name: value} list}, “id”:id of the search index, “score”: vector similarity score, 
-“search_field”: combined SKOS fields that were encoded into a vector}
-```
+To load gitlub issues run `python -m app.sync_gitlab_issues`
 
 
 
