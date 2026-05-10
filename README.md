@@ -25,8 +25,10 @@ Tre associated with them. hen the application finds for the input vector n (5 by
   Examples:
   `/?query=ontology&search_mode=semantic`
   `/?query=ontology&search_mode=literal`
+
 6.  expand
   Optional. True  values expand configured SKOS relations. This only affects SKOS results. GitLab issue results are left unchanged.
+
 7. source
   Optional. Filters results by source.
 Supported values:
