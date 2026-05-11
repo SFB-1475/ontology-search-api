@@ -1,3 +1,4 @@
+
 # Documentation
 This a documentation for the project. It's a search appilication that can search through skos fields and gitlab issues.
 ## Functionality
