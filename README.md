@@ -26,8 +26,11 @@ Tre associated with them. hen the application finds for the input vector n (5 by
   Examples:
   `/?query=ontology&search_mode=semantic`
   `/?query=ontology&search_mode=literal`
+
 6.  expand
-  Optional. True  values expand configured SKOS relations. This only affects SKOS results. GitLab issue results are left unchanged.
+  Optional. True  values expand configured SKOS relations. This only affects SKOS results. GitLab issue results are left unchanged. expand lets the API replace configured relation IDs with full objects. For each relation listed in [expand].relations, the response keeps the original relation field, such as broader, and adds a new field <relation>_expanded, such as
+  broader_expanded, containing the selected fields from the related concepts.
+
 7. source
   Optional. Filters results by source.
 Supported values:
@@ -122,6 +125,9 @@ Supported values:
   Exact fields depen on what is specified in config file.
 
 ## How to run
+For the GitLab token in the console run this command:
+`export GITLAB_TOKEN='your_token_here'`
+
 To run the application start the `flask_app.py` script. It allows you to send requests 
 via the API endpoint. 
 Before that, upload a SKOS vocabulary as a turtle file (`.ttl` file). 

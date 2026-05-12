@@ -1,5 +1,6 @@
 from pathlib import Path
 import sqlite3
+from .paths import DB_PATH
 
 
 DB_FILE = 'data.db'
@@ -11,7 +12,7 @@ class DataStore:
         pass  # Initialize the database connection per thread
 
     def _create_connection(self):
-        return sqlite3.connect(DB_FILE)
+        return sqlite3.connect(DB_PATH)
 
     def create_table(self):
         with self._create_connection() as conn:
