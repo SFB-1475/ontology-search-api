@@ -12,3 +12,4 @@ __pycache__/
 /data/user_data.db
 /data/gitlab_issues.json
 /instance/
+/config.ini
