@@ -78,6 +78,41 @@ WSGI entrypoint:
 gunicorn wsgi:application
 ```
 
+## Docker
+
+Build the image:
+
+```bash
+docker build -t search-engine .
+```
+
+The build downloads the default sentence-transformer model into the image, so
+the first build can take noticeably longer than later rebuilds.
+
+Run the container:
+
+```bash
+docker run --rm -p 5000:5000 search-engine
+```
+
+The container preloads the default semantic model on startup. Startup still
+needs to build the in-memory search index, but it should not download the model
+from Hugging Face during `docker run`.
+
+Quick smoke tests:
+
+```bash
+curl "http://localhost:5000/?query=test&search_mode=literal"
+curl "http://localhost:5000/?query=test"
+```
+
+If you only want to verify that the HTTP server is up, this should return a
+`400` JSON error and still confirms the app is responding:
+
+```bash
+curl "http://localhost:5000/"
+```
+
 ## Loading GitLab Issues
 
 To refresh the local GitLab issue cache:

@@ -1,7 +1,7 @@
 from flask import Flask, request, jsonify
 import os
 
-from .search_module import search_function, get_cashed_model
+from .search_module import search_function, init_search
 from .database import DataStore
 from .settings import get_config, get_app_settings, get_model_settings
 
@@ -19,8 +19,10 @@ ALLOWED_SOURCES = {"skos", "gitlab_issues", "all"}
 TRUTHY_VALUES = {"1", "true", "yes", "y", "on"}
 FALSY_VALUES = {"0", "false", "no", "n", "off"}
 
-# warm up cache for default model
-_ = get_cashed_model(DEFAULT_MODEL)
+# Preload the default semantic model and index during app import.
+# With Gunicorn's --preload this happens once in the master process instead
+# of timing out on the first request inside a worker.
+_ = init_search(DEFAULT_MODEL)
 
 app = Flask(__name__)
 data_store = DataStore()

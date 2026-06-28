@@ -1,0 +1,16 @@
+.git
+.gitignore
+.venv
+.agents
+.codex
+__pycache__/
+app/__pycache__/
+tests/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.DS_Store
+data/*.db
+data/gitlab_issues.json
