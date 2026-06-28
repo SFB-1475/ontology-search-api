@@ -1,15 +1,11 @@
 import unittest
 from unittest.mock import patch
 
-import werkzeug
-
 from app.flask_app import DEFAULT_MODEL, app
 
 
 class FlaskAppValidationTests(unittest.TestCase):
     def setUp(self):
-        if not hasattr(werkzeug, "__version__"):
-            werkzeug.__version__ = "3"
         self.client = app.test_client()
 
     @patch("app.flask_app.search_function", return_value=[])

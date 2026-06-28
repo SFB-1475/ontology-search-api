@@ -14,6 +14,7 @@ Flask API for searching a SKOS vocabulary and optionally cached GitLab issues.
 - `data/ontology.ttl`: bundled ontology data
 - `data/synonyms.csv`: synonym list used by query expansion
 - `config.ini`: runtime configuration
+- `config.example.ini`: safe configuration template for new setups
 - `wsgi.py`: WSGI entrypoint
 
 Runtime artifacts such as the SQLite database and cached GitLab issues are intentionally not tracked.
@@ -32,7 +33,13 @@ pip install -r requirements.txt
 
 ## Configuration
 
-The app reads `config.ini` by default. The `[paths]` section controls the data file names under `data/`.
+The app reads `config.ini` by default. Start from `config.example.ini` when setting up a new environment:
+
+```bash
+cp config.example.ini config.ini
+```
+
+The `[paths]` section controls the data file names under `data/`.
 
 Environment variables override file locations when needed:
 
@@ -48,6 +55,8 @@ For GitLab issue syncing, set:
 ```bash
 export GITLAB_TOKEN="your_token_here"
 ```
+
+Model switching through the API is disabled unless `[models].allowed` contains explicit model names.
 
 ## Running The App
 
@@ -66,7 +75,7 @@ Optional runtime variables:
 WSGI entrypoint:
 
 ```bash
-wsgi.py
+gunicorn wsgi:application
 ```
 
 ## Loading GitLab Issues
@@ -87,11 +96,13 @@ Query parameters:
 
 - `query` required search string
 - `n` optional number of results
-- `model` optional sentence-transformer model name
+- `model` optional sentence-transformer model name, only accepted when explicitly allowlisted
 - `use_separate_synonyms` optional synonym expansion mode
 - `search_mode` optional `semantic` or `literal`
 - `expand` optional boolean for SKOS relation expansion
 - `source` optional `skos`, `gitlab_issues`, or `all`
+
+When `[models].allowed` is empty, requests use the configured default model and alternate `model` values are rejected.
 
 Example:
 
