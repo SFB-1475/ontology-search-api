@@ -3,13 +3,10 @@ import sqlite3
 from .paths import DB_PATH
 
 
-DB_FILE = 'data.db'
-
 class DataStore:
     def __init__(self):
-        if not Path(DB_FILE).is_file():
+        if not Path(DB_PATH).is_file():
             self.create_table()
-        pass  # Initialize the database connection per thread
 
     def _create_connection(self):
         return sqlite3.connect(DB_PATH)

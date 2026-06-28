@@ -1,147 +1,100 @@
+# Search Engine
 
-# Documentation
-This a documentation for the project. It's a search appilication that can search through skos fields and gitlab issues.
-## Functionality
-The application provides an API endpoint that takes queries (as text queries) and return
-a list of skos entires and/or gitlab issues that most closely match the query.
- 
+Flask API for searching a SKOS vocabulary and optionally cached GitLab issues.
 
-## Matching
-Matching is based on vector semantics or literal search.
-The skos fields / gitlub issues are transformed into search fields based on what is specified in [fields] and [gitlab_issues]. If semantic search is chosen, then the search fields and queries are transformed into BERT embeddings.  
-Tre associated with them. hen the application finds for the input vector n (5 by default) SKOS field vectors 
+## What It Does
 
-## parametres for the main endpoint Get /
- 1. query - required. The search request. Example:   `/?query=ontology`
- 2. n - optional. number of results to be returned. Defaults to default_top_k from config.
- Example: `/?query=ontology&n=10`
- 3. model - optional. SentenceTransformer model name for semantic search. Defaults to [models] default. Example: `/?query=ontology&model=msmarco-MiniLM-L-12-v3`
- 4.  use_separate_synonyms - optional. Controls synonym expansion behavior for semantic search.
- 5.  search_mode - Optional. Either:
+- Searches SKOS concepts using semantic search with `sentence-transformers` and FAISS.
+- Supports a lexical fallback mode based on TF-IDF character n-grams.
+- Can combine results from local ontology data and a cached GitLab issue export.
 
-  semantic
-  literal
+## Repository Layout
 
-  If omitted, the app checks literal or use_literal_search. If neither is true, it uses semantic.
-  Examples:
-  `/?query=ontology&search_mode=semantic`
-  `/?query=ontology&search_mode=literal`
+- `app/`: application code
+- `data/ontology.ttl`: bundled ontology data
+- `data/synonyms.csv`: synonym list used by query expansion
+- `config.ini`: runtime configuration
+- `wsgi.py`: WSGI entrypoint
 
-6.  expand
-  Optional. True  values expand configured SKOS relations. This only affects SKOS results. GitLab issue results are left unchanged. expand lets the API replace configured relation IDs with full objects. For each relation listed in [expand].relations, the response keeps the original relation field, such as broader, and adds a new field <relation>_expanded, such as
-  broader_expanded, containing the selected fields from the related concepts.
+Runtime artifacts such as the SQLite database and cached GitLab issues are intentionally not tracked.
 
-7. source
-  Optional. Filters results by source.
-Supported values:
+## Requirements
 
-  skos
-  gitlab_issues
-  all
+Python 3.11+ is recommended.
 
- If omitted, all enabled sources are searched together.
- ## Response 
- 
-  
-  `{
-    "results": [
-      {
-        "id": "...",
-        "source": "skos",
-        "_idx": 123,
-        "score": 0.42,
-        "search_field": "...",
-        "fields": {
-          "...": "..."
-        }
-      }
-    ],
-    "search_mode": "semantic",
-    "source": "all"
-  }`
- Fields in each result:
+Install dependencies:
 
-  1. id
-  Internal ID for the indexed document.
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
 
-  Examples:
+## Configuration
 
-  SKOS: concept URI
-  GitLab: gitlab_issues:<project>:<iid>
+The app reads `config.ini` by default. The `[paths]` section controls the data file names under `data/`.
 
-  2. source
-  Where the result came from:
+Environment variables override file locations when needed:
 
-  skos
-  gitlab_issues
+- `CONFIG_PATH`
+- `DATA_DIR`
+- `ONTOLOGY_PATH`
+- `SYNONYMS_PATH`
+- `DB_PATH`
+- `GITLAB_ISSUES_PATH`
 
-  3. _idx
-  Internal index position in the combined document list.
+For GitLab issue syncing, set:
 
-  score
-  Search score.
+```bash
+export GITLAB_TOKEN="your_token_here"
+```
 
-  score meaning depends on mode.
+## Running The App
 
-  - semantic: FAISS L2 distance, so lower is better
-  - literal: 1.0 - similarity, so lower is also better
+Development server:
 
-  4. search_field
-  The exact combined text that was indexed for that document.
+```bash
+python -m app.flask_app
+```
 
-  Examples:
+Optional runtime variables:
 
-  - SKOS: combination of configured SKOS search fields
-  - GitLab: combination of configured GitLab issue search_fields
+- `FLASK_HOST` defaults to `0.0.0.0`
+- `FLASK_PORT` defaults to `5000`
+- `FLASK_DEBUG` is off by default; set `true` only for local debugging
 
-  fields
-  Structured return for the source.
-   Examples:
+WSGI entrypoint:
 
-  SKOS:
+```bash
+wsgi.py
+```
 
-  `{
-    "prefLabel": "Food",
-    "definition": "...",
-    "scopeNote": "...",
-    "broader": ["..."],
-    "notation": "...",
-    "url": "..."
-  }`
+## Loading GitLab Issues
 
-  GitLab issues:
+To refresh the local GitLab issue cache:
 
-  `{
-    "project": "sfb-1475/tram",
-    "iid": 42,
-    "title": "Search fails for labels",
-    "state": "opened",
-    "labels": ["bug", "search"],
-    "author": "alice",
-    "created_at": "...",
-    "updated_at": "...",
-    "url": "..."
-  }`
-  Exact fields depen on what is specified in config file.
+```bash
+python -m app.sync_gitlab_issues
+```
 
-## How to run
-For the GitLab token in the console run this command:
-`export GITLAB_TOKEN='your_token_here'`
+This writes `data/gitlab_issues.json` unless overridden by environment variables.
 
-To run the application start the `flask_app.py` script. It allows you to send requests 
-via the API endpoint. 
-Before that, upload a SKOS vocabulary as a turtle file (`.ttl` file). 
-You can use a command line for that (`--load <file_path>`) or upload the file to the directory 
-manually (it should be named `ontology.ttl`).
- 
+## API
 
-To load gitlub issues run `python -m app.sync_gitlab_issues`
+`GET /`
 
+Query parameters:
 
+- `query` required search string
+- `n` optional number of results
+- `model` optional sentence-transformer model name
+- `use_separate_synonyms` optional synonym expansion mode
+- `search_mode` optional `semantic` or `literal`
+- `expand` optional boolean for SKOS relation expansion
+- `source` optional `skos`, `gitlab_issues`, or `all`
 
+Example:
 
-
-
-
-
-
+```bash
+curl "http://127.0.0.1:5000/?query=ontology&search_mode=literal&n=5"
+```

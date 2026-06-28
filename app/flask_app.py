@@ -1,4 +1,5 @@
 from flask import Flask, request, jsonify
+import os
 
 from .search_module import search_function, get_cashed_model
 from .database import DataStore
@@ -9,10 +10,14 @@ app_cfg = get_app_settings(cfg)
 model_cfg = get_model_settings(cfg)
 
 DEFAULT_MODEL = model_cfg["default"]
+ALLOWED_MODELS = set(model_cfg["allowed"])
 DEFAULT_TOP_K = app_cfg["default_top_k"]
 MAX_TOP_K = app_cfg["max_top_k"]
+MAX_QUERY_LENGTH = app_cfg["max_query_length"]
 ALLOWED_SEARCH_MODES = {"semantic", "literal"}
+ALLOWED_SOURCES = {"skos", "gitlab_issues", "all"}
 TRUTHY_VALUES = {"1", "true", "yes", "y", "on"}
+FALSY_VALUES = {"0", "false", "no", "n", "off"}
 
 # warm up cache for default model
 _ = get_cashed_model(DEFAULT_MODEL)
@@ -21,11 +26,28 @@ app = Flask(__name__)
 data_store = DataStore()
 
 
+def _parse_bool_arg(name, raw_value, default):
+    if raw_value is None:
+        return default
+
+    value = str(raw_value).strip().lower()
+    if value in TRUTHY_VALUES:
+        return True
+    if value in FALSY_VALUES:
+        return False
+    raise ValueError(f"{name} must be a boolean")
+
+
 @app.route("/", methods=["GET"])
 def index():
     query = request.args.get("query")
-    if not query:
+    if query is None:
         return jsonify({"error": "Query parameter is missing"}), 400
+    query = " ".join(query.strip().split())
+    if not query:
+        return jsonify({"error": "Query parameter must not be empty"}), 400
+    if len(query) > MAX_QUERY_LENGTH:
+        return jsonify({"error": f"query must be at most {MAX_QUERY_LENGTH} characters"}), 400
 
     # n with limits from config
     try:
@@ -36,14 +58,29 @@ def index():
 
     # model from request or default
     model_name = request.args.get("model", DEFAULT_MODEL)
+    if model_name != DEFAULT_MODEL and not ALLOWED_MODELS:
+        return jsonify({"error": "Custom models are disabled"}), 400
+    if ALLOWED_MODELS and model_name not in ALLOWED_MODELS:
+        return jsonify({"error": "model must be one of the configured allowed models"}), 400
 
     # synonym method flag (same behavior as before)
-    use_separate = (request.args.get("use_separate_synonyms") != "False")
+    try:
+        use_separate = _parse_bool_arg(
+            "use_separate_synonyms",
+            request.args.get("use_separate_synonyms"),
+            app_cfg["default_use_separate_synonyms"],
+        )
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
 
     search_mode = request.args.get("search_mode")
     if search_mode is None:
         literal_flag = request.args.get("literal") or request.args.get("use_literal_search")
-        search_mode = "literal" if str(literal_flag).strip().lower() in TRUTHY_VALUES else "semantic"
+        try:
+            use_literal = _parse_bool_arg("literal", literal_flag, False)
+        except ValueError as exc:
+            return jsonify({"error": str(exc)}), 400
+        search_mode = "literal" if use_literal else "semantic"
     else:
         search_mode = search_mode.strip().lower()
 
@@ -51,10 +88,15 @@ def index():
         return jsonify({"error": "search_mode must be one of: semantic, literal"}), 400
 
     # optional expansion flag: ?expand=true
-    expand = request.args.get("expand", "false").lower() in ("1", "true", "yes", "y")
+    try:
+        expand = _parse_bool_arg("expand", request.args.get("expand"), False)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
     source = request.args.get("source")
     if source is not None:
-        source = source.strip()
+        source = source.strip().lower()
+        if source not in ALLOWED_SOURCES:
+            return jsonify({"error": "source must be one of: skos, gitlab_issues, all"}), 400
 
     # call the new search_function signature (NO model arg)
     result = search_function(
@@ -84,8 +126,16 @@ def get_data():
 
 
 def run_flask_app():
-    app.run(debug=True)
+    app.run(debug=_debug_enabled())
+
+
+def _debug_enabled():
+    return os.getenv("FLASK_DEBUG", "").strip().lower() in TRUTHY_VALUES
 
 
 if __name__ == "__main__":
-    app.run(debug=True, host="0.0.0.0", port=5000)
+    app.run(
+        debug=_debug_enabled(),
+        host=os.getenv("FLASK_HOST", "0.0.0.0"),
+        port=int(os.getenv("FLASK_PORT", "5000")),
+    )

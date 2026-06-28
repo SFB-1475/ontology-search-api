@@ -2,4 +2,13 @@
 /add_url.py
 /add_prefLabel.py
 /.venv
-/data.db
+__pycache__/
+*.sqlite3
+*.db
+.pytest_cache/
+.mypy_cache/
+.DS_Store
+/data/data.db
+/data/user_data.db
+/data/gitlab_issues.json
+/instance/
